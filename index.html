@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tankvergelijker">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Tankvergelijker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#0f1b1a; --card:#162826; --card2:#1c3330; --line:#2a4642;
+  --txt:#e8f3f1; --mut:#8fb0aa; --acc:#14b8a6; --good:#22c55e; --bad:#f87171; --warn:#fbbf24;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0}
+.iconbtn{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:12px;width:44px;height:44px;font-size:22px;cursor:pointer}
+main{max-width:560px;margin:0 auto;padding:14px 16px 40px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;color:var(--mut);padding:12px 8px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--acc);color:#04201d}
+.carinfo{color:var(--mut);font-size:13px;margin:8px 4px 14px}
+.carinfo.warn{color:var(--warn)}
+.card{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:15px;color:var(--acc);letter-spacing:.3px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+input[type=text]{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:12px;font-size:17px}
+input[type=text]:focus{outline:2px solid var(--acc);border-color:transparent}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px}
+.sw span{font-size:14px}
+.sw input{width:22px;height:22px;accent-contain:auto;accent-color:var(--acc)}
+#result .winner{border:2px solid var(--good);background:#10281d}
+#result .winner h2{color:var(--good)}
+.big{font-size:26px;font-weight:700}
+.sub{color:var(--mut);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+td{padding:6px 2px;border-top:1px solid var(--line)}
+td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.sum{font-size:18px;font-weight:600;margin-top:2px}
+summary{cursor:pointer;font-weight:700;color:var(--acc);list-style:none;padding:2px 0}
+summary::-webkit-details-marker{display:none}
+summary::before{content:'▸ '}
+details[open]>summary::before{content:'▾ '}
+details .card{margin-top:10px}
+.nb-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.nb-row:first-child{border-top:0}
+.nb-row b{display:block}
+.btn.small{padding:10px;font-size:14px;margin-top:10px}
+select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:12px;font-size:16px}
+.err{color:var(--bad);font-size:14px}
+.verdict{font-size:18px;font-weight:700;margin:0 0 4px}
+.empty{color:var(--mut);text-align:center;padding:20px 8px}
+/* Instellingen */
+#settings{position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto;display:none;padding:env(safe-area-inset-top) 0 40px}
+#settings.open{display:block}
+#settings .inner{max-width:560px;margin:0 auto;padding:0 16px}
+.btn{width:100%;background:var(--acc);color:#04201d;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--mut);border:1px solid var(--line);margin-top:8px}
+.hint{font-size:12px;color:var(--mut);margin-top:6px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⛽ Tankvergelijker</h1>
+  <button class="iconbtn" id="openSettings" aria-label="Instellingen">☰</button>
+</header>
+
+<main>
+  <div class="seg" id="carSeg">
+    <button data-car="passat">VW Passat</button>
+    <button data-car="bmw">BMW 1-serie</button>
+  </div>
+  <div class="carinfo" id="carInfo"></div>
+
+  <div class="card">
+    <h2>GOEDKOOPSTE IN DE BUURT</h2>
+    <div class="row">
+      <div><label for="fuel">Brandstof</label>
+        <select id="fuel">
+          <option value="EURO95">Euro 95 (E10)</option>
+          <option value="EURO98">Euro 98 (E5)</option>
+          <option value="DIESEL">Diesel</option>
+          <option value="AUTOGAS">LPG</option>
+        </select></div>
+      <div><label for="radius">Straal (km)</label><input type="text" inputmode="decimal" id="radius"></div>
+    </div>
+    <button class="btn small" id="searchNb">Zoek in mijn buurt</button>
+    <div id="nearby" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h2>OPTIE A</h2>
+    <div class="row">
+      <div><label for="aKm">Afstand (km, enkele reis)</label><input type="text" inputmode="decimal" id="aKm" placeholder="bijv. 4"></div>
+      <div><label for="aPr">Literprijs (€)</label><input type="text" inputmode="decimal" id="aPr" placeholder="bijv. 2,159"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>OPTIE B</h2>
+    <div class="row">
+      <div><label for="bKm">Afstand (km, enkele reis)</label><input type="text" inputmode="decimal" id="bKm" placeholder="bijv. 12"></div>
+      <div><label for="bPr">Literprijs (€)</label><input type="text" inputmode="decimal" id="bPr" placeholder="bijv. 1,979"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div><label for="liters">Liters tanken</label><input type="text" inputmode="decimal" id="liters" placeholder="volle tank"></div>
+      <div class="sw" style="align-self:end"><span>Heen en terug</span><input type="checkbox" id="rt" checked></div>
+    </div>
+  </div>
+
+  <div id="result"></div>
+</main>
+
+<section id="settings" aria-label="Instellingen">
+  <div class="inner">
+    <header style="margin:0 -16px 14px">
+      <h1>Instellingen</h1>
+      <button class="iconbtn" id="closeSettings" aria-label="Sluiten">✕</button>
+    </header>
+
+    <div class="card">
+      <h2>VW PASSAT</h2>
+      <div class="row">
+        <div><label for="s_passat_tank">Tankinhoud (liter)</label><input type="text" inputmode="decimal" id="s_passat_tank"></div>
+        <div><label for="s_passat_kmpl">Verbruik 1 : … (km per liter)</label><input type="text" inputmode="decimal" id="s_passat_kmpl"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>BMW 1-SERIE</h2>
+      <div class="row">
+        <div><label for="s_bmw_tank">Tankinhoud (liter)</label><input type="text" inputmode="decimal" id="s_bmw_tank" placeholder="nog onbekend"></div>
+        <div><label for="s_bmw_kmpl">Verbruik 1 : … (km per liter)</label><input type="text" inputmode="decimal" id="s_bmw_kmpl" placeholder="nog onbekend"></div>
+      </div>
+      <div class="hint">Vul de BMW-waarden in zodra bekend. Zonder deze waarden kan er niet worden gerekend voor de BMW.</div>
+    </div>
+
+    <div class="card">
+      <h2>ZOEKEN IN DE BUURT</h2>
+      <label for="s_api">API-adres (basis-URL)</label>
+      <input type="text" id="s_api" placeholder="https://api.anwb.nl">
+      <div class="hint">Standaard rechtstreeks naar ANWB. Geeft dat een netwerkfout (CORS), zet dan hier het adres van je eigen proxy (zie anwb-proxy-worker.js).</div>
+      <label for="s_detour" style="margin-top:10px">Omrijfactor (hemelsbreed → weg)</label>
+      <input type="text" inputmode="decimal" id="s_detour" placeholder="1,3">
+      <div class="hint">Afstanden naar stations zijn hemelsbreed; deze factor schat de wegafstand.</div>
+    </div>
+
+    <button class="btn" id="saveSettings">Opslaan</button>
+    <button class="btn ghost" id="resetSettings">Standaardwaarden herstellen</button>
+    <div class="hint" style="margin-top:16px">
+      Rekenmethode: rijkosten = (afstand × 1 of 2) ÷ km per liter × literprijs van die optie. Tankkosten = liters × literprijs.
+      Totaal = tankkosten + rijkosten. De literprijs bepaalt dus het voordeel, het verbruik over de afstand het nadeel.
+    </div>
+  </div>
+</section>
+
+<script>
+(function(){
+  const KEY='tankvergelijker.v1';
+  const DEF={
+    car:'passat', rt:true, liters:'', fuel:'EURO95', radius:'20', api:'https://api.anwb.nl', detour:'1.3',
+    A:{km:'',pr:''}, B:{km:'',pr:''},
+    cars:{ passat:{name:'VW Passat',tank:60,kmpl:18}, bmw:{name:'BMW 1-serie',tank:null,kmpl:null} }
+  };
+  let S;
+  try{ S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}')); S.cars=Object.assign({},DEF.cars,S.cars||{}); }
+  catch(e){ S=JSON.parse(JSON.stringify(DEF)); }
+  const save=()=>{ try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){} };
+  const $=id=>document.getElementById(id);
+  const num=v=>{ if(v===null||v===undefined||v==='')return NaN; const n=parseFloat(String(v).replace(',','.')); return isFinite(n)?n:NaN; };
+  const eur=(n,d=2)=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR',minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
+  const dec=(n,d=1)=>new Intl.NumberFormat('nl-NL',{minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
+
+  function render(){
+    // autosluit-toggle
+    document.querySelectorAll('#carSeg button').forEach(b=>b.classList.toggle('on',b.dataset.car===S.car));
+    const c=S.cars[S.car];
+    const ok=isFinite(num(c.tank))&&isFinite(num(c.kmpl))&&num(c.kmpl)>0&&num(c.tank)>0;
+    const info=$('carInfo');
+    if(ok){ info.className='carinfo'; info.textContent=`${c.name}: tank ${dec(num(c.tank),0)} l · verbruik 1:${dec(num(c.kmpl),1).replace(',0','')}`; }
+    else { info.className='carinfo warn'; info.textContent=`${c.name}: tankinhoud en verbruik ontbreken. Vul ze in bij Instellingen (☰).`; }
+
+    const res=$('result');
+    const aKm=num(S.A.km),aPr=num(S.A.pr),bKm=num(S.B.km),bPr=num(S.B.pr);
+    if(!ok){ res.innerHTML='<div class="empty">Auto-gegevens onvolledig.</div>'; return; }
+    if(![aKm,aPr,bKm,bPr].every(isFinite)||aPr<=0||bPr<=0||aKm<0||bKm<0){
+      res.innerHTML='<div class="empty">Vul bij beide opties afstand en literprijs in.</div>'; return;
+    }
+    const kmpl=num(c.kmpl);
+    const lit=isFinite(num(S.liters))&&num(S.liters)>0?num(S.liters):num(c.tank);
+    const f=S.rt?2:1;
+    const calc=(km,pr)=>{ const tkm=km*f, tl=tkm/kmpl; const tank=lit*pr, rij=tl*pr; return {tkm,tl,tank,rij,tot:tank+rij,eff:(tank+rij)/lit}; };
+    const A=calc(aKm,aPr), B=calc(bKm,bPr);
+    const diff=Math.abs(A.tot-B.tot);
+    const eq=diff<0.005;
+    const win=eq?null:(A.tot<B.tot?'A':'B');
+    const lose=win==='A'?B:A, w=win==='A'?A:B;
+    const prijsEff=(A.tank-B.tank);   // A minus B
+    const afstEff=(A.rij-B.rij);
+    const sgn=(v)=>v>0?'pos':(v<0?'neg':'');
+    const card=(name,o,pr,km,isW)=>`
+      <div class="card ${isW?'winner':''}">
+        <h2>OPTIE ${name}${isW?' · GOEDKOOPST ✓':''}</h2>
+        <div class="big">${eur(o.tot)}</div>
+        <div class="sub">${eur(o.eff,3)} per getankte liter, alles inbegrepen</div>
+        <table>
+          <tr><td>Tanken (${dec(lit,1)} l × ${eur(pr,3)})</td><td>${eur(o.tank)}</td></tr>
+          <tr><td>Rijden (${dec(o.tkm,1)} km = ${dec(o.tl,2)} l)</td><td>${eur(o.rij)}</td></tr>
+        </table>
+      </div>`;
+    const sum = eq
+      ? `<div class="card winner"><h2>RESULTAAT</h2><div class="big">Gelijk</div><div class="sub">Beide opties kosten ${eur(A.tot)}.</div></div>`
+      : `<div class="card winner"><h2>GOEDKOOPSTE KEUZE</h2>
+          <div class="big">Optie ${win}</div>
+          <div class="sum">${eur(diff)} goedkoper dan optie ${win==='A'?'B':'A'} <span class="sub">(${dec(diff/lose.tot*100,1)}%)</span></div>
+          <div class="sub">Totaal ${eur(w.tot)} tegen ${eur(lose.tot)}</div></div>`;
+    res.innerHTML=`
+      ${sum}
+      <details class="card">
+        <summary>Details berekening</summary>
+        <table>
+          <tr><td>Verschil literprijs (A − B) × ${dec(lit,1)} l</td><td class="${sgn(-prijsEff)}">${prijsEff>0?'+':''}${eur(prijsEff)}</td></tr>
+          <tr><td>Verschil rijkosten door afstand (A − B)</td><td class="${sgn(-afstEff)}">${afstEff>0?'+':''}${eur(afstEff)}</td></tr>
+          <tr><td><b>Totaal verschil (A − B)</b></td><td><b>${(A.tot-B.tot)>0?'+':''}${eur(A.tot-B.tot)}</b></td></tr>
+        </table>
+        <div class="sub" style="margin:6px 0 12px">Een plus betekent dat A duurder is dan B.</div>
+        ${card('A',A,aPr,aKm,win==='A')}
+        ${card('B',B,bPr,bKm,win==='B')}
+      </details>`;
+  }
+
+  // invoer
+  const bind=(id,get,set)=>{ const el=$(id); el.value=get(); el.addEventListener('input',()=>{ set(el.value); save(); render(); }); };
+  bind('aKm',()=>S.A.km,v=>S.A.km=v); bind('aPr',()=>S.A.pr,v=>S.A.pr=v);
+  bind('bKm',()=>S.B.km,v=>S.B.km=v); bind('bPr',()=>S.B.pr,v=>S.B.pr=v);
+  bind('liters',()=>S.liters,v=>S.liters=v);
+  $('rt').checked=!!S.rt; $('rt').addEventListener('change',e=>{S.rt=e.target.checked;save();render();});
+  document.querySelectorAll('#carSeg button').forEach(b=>b.addEventListener('click',()=>{S.car=b.dataset.car;save();render();}));
+
+  // ---- Goedkoopste in de buurt ----
+  const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const hav=(a,b,c,d)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b);
+    const h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));};
+  let lastNb=null;
+  async function searchNearby(){
+    const out=$('nearby');
+    const c=S.cars[S.car];
+    const kmpl=num(c.kmpl), tank=num(c.tank);
+    if(!(kmpl>0&&tank>0)){ out.innerHTML='<div class="err">Vul eerst tankinhoud en verbruik van de auto in bij Instellingen.</div>'; return; }
+    const radius=num(S.radius)>0?num(S.radius):20;
+    const lit=num(S.liters)>0?num(S.liters):tank;
+    const f=S.rt?2:1, detour=num(S.detour)>=1?num(S.detour):1.3;
+    out.innerHTML='<div class="sub">Locatie bepalen…</div>';
+    let pos;
+    try{
+      pos=await new Promise((res,rej)=>{ if(!navigator.geolocation)return rej(new Error('geo'));
+        navigator.geolocation.getCurrentPosition(res,rej,{enableHighAccuracy:true,timeout:15000,maximumAge:60000}); });
+    }catch(e){ out.innerHTML='<div class="err">Geen toegang tot je locatie. Sta locatie toe voor deze pagina.</div>'; return; }
+    const lat=pos.coords.latitude, lon=pos.coords.longitude;
+    out.innerHTML='<div class="sub">Stations ophalen…</div>';
+    const m=radius+2, dLat=m/111, dLon=m/(111*Math.cos(lat*Math.PI/180)||1e-6);
+    const base=(S.api||'https://api.anwb.nl').replace(/\/+$/,'');
+    const url=base+'/routing/points-of-interest/v3/all?type-filter=FUEL_STATION&bounding-box-filter='+
+      [lat-dLat,lon-dLon,lat+dLat,lon+dLon].map(v=>v.toFixed(5)).join(',');
+    let data;
+    try{
+      const r=await fetch(url,{headers:{'Accept':'application/json'}});
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      data=await r.json();
+    }catch(e){
+      const net=e instanceof TypeError;
+      out.innerHTML='<div class="err">Stations ophalen mislukt'+(net?' (netwerk of CORS-blokkade). Zet bij Instellingen het adres van je eigen proxy.':' ('+esc(e.message)+').')+' Je kunt intussen handmatig invoeren bij Optie A en B.</div>';
+      return;
+    }
+    const want=S.fuel.toUpperCase();
+    const list=(Array.isArray(data.value)?data.value:[]).map(p=>{
+      const co=p.coordinates||{}; if(typeof co.latitude!=='number'||typeof co.longitude!=='number')return null;
+      const pr=(Array.isArray(p.prices)?p.prices:[]).find(x=>typeof x.value==='number'&&x.value>=0.1&&
+        ((x.fuelType||'').toString().toUpperCase()===want||(x.fuelName||'').toString().toUpperCase().includes(want)));
+      if(!pr)return null;
+      const air=hav(lat,lon,co.latitude,co.longitude);
+      if(air>radius)return null;
+      const km=air*detour, tl=km*f/kmpl, price=pr.value;
+      return {name:p.title||'Onbekend station',city:(p.address&&p.address.city)||'',street:(p.address&&p.address.streetAddress)||'',
+        price,km,tl,tank:lit*price,rij:tl*price,tot:(lit+tl)*price,lat:co.latitude,lon:co.longitude};
+    }).filter(Boolean);
+    if(!list.length){ out.innerHTML='<div class="empty">Geen stations met prijs gevonden binnen '+dec(radius,0)+' km.</div>'; return; }
+    const byCost=[...list].sort((a,b)=>a.tot-b.tot), best=byCost[0];
+    const nearest=[...list].sort((a,b)=>a.km-b.km)[0];
+    lastNb={best,nearest};
+    const diff=nearest.tot-best.tot;
+    const same=best===nearest||diff<0.005;
+    const rows=byCost.slice(0,10).map((s,i)=>`<div class="nb-row"><div><b>${i+1}. ${esc(s.name)}</b><span class="sub">${esc(s.street)}${s.street&&s.city?', ':''}${esc(s.city)} · ${dec(s.km,1)} km</span></div><div style="text-align:right"><b>${eur(s.tot)}</b><span class="sub">${eur(s.price,3)}/l</span></div></div>`).join('');
+    out.innerHTML=`
+      <div class="card winner" style="margin:0 0 10px">
+        <h2>GOEDKOOPSTE (incl. rijkosten)</h2>
+        <div class="big">${esc(best.name)}</div>
+        <div class="sub">${esc(best.street)}${best.street&&best.city?', ':''}${esc(best.city)}</div>
+        <div class="sum">${eur(best.tot)} · ${eur(best.price,3)}/l · ${dec(best.km,1)} km</div>
+        <div class="sub">${same?'Dit is ook het dichtstbijzijnde station.':`${eur(diff)} goedkoper dan het dichtstbijzijnde (${esc(nearest.name)}, ${dec(nearest.km,1)} km, ${eur(nearest.price,3)}/l)`}</div>
+        ${same?'':'<button class="btn small" id="useNb">Zet in vergelijking (A = dichtstbij, B = goedkoopste)</button>'}
+      </div>
+      <details class="card" style="margin:0">
+        <summary>Top ${Math.min(10,byCost.length)} stations (${list.length} gevonden)</summary>
+        <div style="margin-top:8px">${rows}</div>
+        <div class="sub" style="margin-top:8px">Afstand = hemelsbreed × ${dec(detour,2)}${S.rt?', heen en terug':''}. ${dec(lit,1)} l tanken. Prijzen zonder garantie.</div>
+      </details>`;
+    const ub=$('useNb');
+    if(ub) ub.onclick=()=>{
+      S.A.km=String(+nearest.km.toFixed(1)).replace('.',','); S.A.pr=String(nearest.price.toFixed(3)).replace('.',',');
+      S.B.km=String(+best.km.toFixed(1)).replace('.',','); S.B.pr=String(best.price.toFixed(3)).replace('.',',');
+      ['aKm','aPr','bKm','bPr'].forEach((id,i)=>{ $(id).value=[S.A.km,S.A.pr,S.B.km,S.B.pr][i]; });
+      save(); render(); $('aKm').scrollIntoView({behavior:'smooth'});
+    };
+  }
+  $('fuel').value=S.fuel; $('fuel').addEventListener('change',e=>{S.fuel=e.target.value;save();});
+  bind('radius',()=>S.radius,v=>S.radius=v);
+  $('searchNb').addEventListener('click',searchNearby);
+
+  // instellingen
+  const fill=()=>{ $('s_api').value=S.api||''; $('s_detour').value=S.detour||''; ['passat','bmw'].forEach(k=>{
+    $('s_'+k+'_tank').value=S.cars[k].tank??''; $('s_'+k+'_kmpl').value=S.cars[k].kmpl??''; }); };
+  $('openSettings').onclick=()=>{fill();$('settings').classList.add('open');};
+  $('closeSettings').onclick=()=>$('settings').classList.remove('open');
+  $('saveSettings').onclick=()=>{
+    S.api=($('s_api').value.trim()||'https://api.anwb.nl'); S.detour=$('s_detour').value.trim()||'1.3';
+    ['passat','bmw'].forEach(k=>{
+      const t=num($('s_'+k+'_tank').value), v=num($('s_'+k+'_kmpl').value);
+      S.cars[k].tank=isFinite(t)?t:null; S.cars[k].kmpl=isFinite(v)?v:null;
+    });
+    save(); render(); $('settings').classList.remove('open');
+  };
+  $('resetSettings').onclick=()=>{ S.api='https://api.anwb.nl'; S.detour='1.3'; S.cars=JSON.parse(JSON.stringify(DEF.cars)); fill(); save(); render(); };
+
+  render();
+
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+})();
+</script>
+</body>
+</html>
